@@ -4,7 +4,8 @@
 --    closes the midnight range-shift loophole in the same-range volume guard.
 -- 2) Diff-only DELETE+INSERT by sales_date avoids rewriting ~59k unchanged rows.
 -- 3) Recent window widens to 14 days so backdated Busy edits land before nightly.
--- 4) Cron: recent hourly at :05 (after Busy :49 upload); mid-day FY sweep added.
+-- 4) Cron: recent hourly at :05 (after Busy :49 upload); mid-day FY at :20 past
+--    11 UTC (avoids locking against the :05 recent job).
 --
 -- STRICT: does not rename, retype, index, trigger, or mutate public.sales (or
 -- other Busy live tables). Uses only existing sales indexes.
@@ -358,9 +359,10 @@ $$;
 REVOKE ALL ON FUNCTION public.refresh_recent_sales_achievement()
   FROM PUBLIC, anon, authenticated;
 
--- Hourly recent refresh at :05 UTC/local cron minute — after Busy :49 uploads
--- and 75% fewer runs than */15. Mid-day FY sweep during the healthy Indore
--- sync window; keep the existing nightly FY sweep.
+-- Hourly recent refresh at :05 — after Busy :49 uploads and 75% fewer runs
+-- than */15. Mid-day FY sweep at 11:20 UTC (15 minutes after the :05 recent
+-- job, ~29 minutes before Busy :49) so it does not lose the advisory lock to
+-- refresh_already_running; keep the existing nightly FY sweep at 20:35 UTC.
 DO $$
 BEGIN
   IF EXISTS (
@@ -408,12 +410,12 @@ BEGIN
         FROM cron.job
         WHERE jobname = 'refresh-active-fy-sales-achievement-midday'
       ),
-      schedule := '5 11 * * *'
+      schedule := '20 11 * * *'
     );
   ELSE
     PERFORM cron.schedule(
       'refresh-active-fy-sales-achievement-midday',
-      '5 11 * * *',
+      '20 11 * * *',
       'SELECT public.refresh_active_fy_sales_achievement()'
     );
   END IF;

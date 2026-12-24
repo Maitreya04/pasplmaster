@@ -14,7 +14,8 @@ ORDER BY jobname;
 -- Expect:
 --   refresh-recent-sales-achievement          | 5 * * * *
 --   refresh-active-fy-sales-achievement       | 35 20 * * *
---   refresh-active-fy-sales-achievement-midday| 5 11 * * *
+--   refresh-active-fy-sales-achievement-midday| 20 11 * * *
+-- Mid-day is :20 (not :05) so it does not collide with the hourly recent job.
 
 -- 2) Recent window is 14 days
 SELECT pg_get_functiondef('public.refresh_recent_sales_achievement()'::regprocedure);
