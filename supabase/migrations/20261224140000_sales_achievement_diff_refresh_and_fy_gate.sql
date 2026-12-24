@@ -424,7 +424,8 @@ $$;
 
 -- Match dashboard freshness to the hourly recent cadence (was 10 minutes when
 -- recent ran every 15 minutes).
-DO $$
+-- Use tagged dollar quotes so inner string literals do not close this DO block.
+DO $patch$
 DECLARE
   v_function_definition TEXT;
   v_updated_definition TEXT;
@@ -434,16 +435,16 @@ BEGIN
 
   v_updated_definition := replace(
     v_function_definition,
-    $$v_latest_refresh < now() - interval '10 minutes'$$,
-    $$v_latest_refresh < now() - interval '75 minutes'$$
+    $lit$v_latest_refresh < now() - interval '10 minutes'$lit$,
+    $lit$v_latest_refresh < now() - interval '75 minutes'$lit$
   );
 
   IF v_updated_definition = v_function_definition THEN
     -- Already updated, or an older definition without the sync-health patch.
     v_updated_definition := replace(
       v_function_definition,
-      $$'is_stale', v_latest_refresh IS NULL OR v_latest_refresh < now() - interval '10 minutes'$$,
-      $$'is_stale', v_latest_refresh IS NULL OR v_latest_refresh < now() - interval '75 minutes'$$
+      $lit$'is_stale', v_latest_refresh IS NULL OR v_latest_refresh < now() - interval '10 minutes'$lit$,
+      $lit$'is_stale', v_latest_refresh IS NULL OR v_latest_refresh < now() - interval '75 minutes'$lit$
     );
   END IF;
 
@@ -453,7 +454,7 @@ BEGIN
     EXECUTE v_updated_definition;
   END IF;
 END;
-$$;
+$patch$;
 
 REVOKE ALL ON FUNCTION public.get_my_sales_pace(DATE, BIGINT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_sales_pace(DATE, BIGINT) TO authenticated;
