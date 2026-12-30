@@ -34,7 +34,7 @@ export function PartnerPendingList({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [query.hasNextPage, query.isFetchingNextPage, query.fetchNextPage]);
+  }, [query]);
 
   if (query.isLoading && rows.length === 0) {
     return (

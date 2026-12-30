@@ -72,7 +72,7 @@ export function PartnerStockList({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [listQuery.hasNextPage, listQuery.isFetchingNextPage, listQuery.fetchNextPage]);
+  }, [listQuery]);
 
   if (summaryError && isNotLinkedError(summaryError)) {
     return (

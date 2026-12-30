@@ -56,10 +56,6 @@ export default function RoleSelectPage(): React.JSX.Element | null {
   const navigate = useNavigate();
   const { selectRole, canSwitchRoles, adminUnlocked, role } = useAuth();
 
-  if (role === 'partner' && !canSwitchRoles) {
-    return <Navigate to="/partner/supply" replace />;
-  }
-
   // Fetch user names from DB, fall back to hardcoded constants
   const { data: salesUsers } = useTeamUsers('sales');
   const { data: billingUsers } = useTeamUsers('billing');
@@ -78,6 +74,10 @@ export default function RoleSelectPage(): React.JSX.Element | null {
     () => pickingUsers?.map(u => u.full_name) ?? PICKER_NAMES,
     [pickingUsers],
   );
+
+  if (role === 'partner' && !canSwitchRoles) {
+    return <Navigate to="/partner/supply" replace />;
+  }
 
   function handleSalesSelect(name: string) {
     selectRole('sales', name);
