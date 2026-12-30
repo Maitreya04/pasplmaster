@@ -112,7 +112,10 @@ export function PartnerStockList({
 
   return (
     <div className="space-y-3 px-4 pb-8">
-      <div className="sticky top-[var(--partner-sticky-top,6.25rem)] z-[5] -mx-4 bg-[var(--bg-primary)]/95 px-4 pb-2 pt-1 backdrop-blur-sm">
+      <div
+        className="sticky z-30 -mx-4 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 pb-2 pt-1 shadow-[0_1px_0_0_var(--border-subtle)]"
+        style={{ top: 'calc(var(--partner-header-h, 5rem) + var(--partner-tabs-h, 3.25rem))' }}
+      >
         <SearchInput
           placeholder="Search part no. or name"
           value={search}
