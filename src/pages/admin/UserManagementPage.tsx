@@ -14,14 +14,17 @@ import {
   type UserManagementStatus,
 } from '../../lib/admin/userManagement';
 import {
+  useCreatePartnerUser,
   useCreateUser,
   useDeactivateUser,
+  usePartnerCompanyUsers,
   useReactivateUser,
   useRevokeUserAccess,
   useUpdateUser,
   useUserActivationStatus,
   type UserActivationRow,
 } from '../../hooks/useUserActivationStatus';
+import { usePartnerCompanies } from '../../hooks/usePartnerCompanies';
 
 type PendingConfirm =
   | { type: 'revoke'; row: UserActivationRow }
@@ -39,6 +42,9 @@ export default function UserManagementPage(): React.JSX.Element {
   const { userId, startImpersonation } = useAuth();
   const { data: rows = [], isLoading, error } = useUserActivationStatus();
   const createUser = useCreateUser(userId);
+  const createPartnerUser = useCreatePartnerUser();
+  const { data: partnerLinks = [] } = usePartnerCompanyUsers();
+  const { data: partnerCompanies = [] } = usePartnerCompanies();
   const updateUser = useUpdateUser(userId);
   const deactivateUser = useDeactivateUser(userId);
   const revokeAccess = useRevokeUserAccess(userId);
@@ -56,6 +62,16 @@ export default function UserManagementPage(): React.JSX.Element {
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
 
   const existingNames = useMemo(() => rows.map((row) => row.full_name), [rows]);
+
+  const partnerCompanyByUserId = useMemo(() => {
+    const companyName = new Map(partnerCompanies.map((c) => [c.id, c.display_name]));
+    return new Map(
+      partnerLinks.map((link) => [
+        link.user_id,
+        companyName.get(link.partner_company_id) ?? String(link.partner_company_id),
+      ]),
+    );
+  }, [partnerLinks, partnerCompanies]);
 
   const stats = useMemo(() => {
     const total = rows.length;
@@ -257,6 +273,7 @@ export default function UserManagementPage(): React.JSX.Element {
                   {option.label}
                 </option>
               ))}
+              <option value="partner">Company rep</option>
               <option value="admin">Admin</option>
             </select>
           </label>
@@ -308,6 +325,7 @@ export default function UserManagementPage(): React.JSX.Element {
             rows={filteredRows}
             pendingActionUserId={pendingActionUserId}
             onAction={handleRowAction}
+            partnerCompanyByUserId={partnerCompanyByUserId}
           />
         )}
       </div>
@@ -315,9 +333,12 @@ export default function UserManagementPage(): React.JSX.Element {
       {showAddModal && (
         <AddUserModal
           existingNames={existingNames}
-          isSubmitting={createUser.isPending}
+          isSubmitting={createUser.isPending || createPartnerUser.isPending}
           onClose={() => setShowAddModal(false)}
           onSubmit={handleCreateUser}
+          onCreateRep={async (input) => {
+            await createPartnerUser.mutateAsync(input);
+          }}
         />
       )}
 

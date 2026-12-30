@@ -22,11 +22,12 @@ export async function assertActiveStaff(req: Request): Promise<StaffAuth> {
 
   const { data: staff, error } = await admin
     .from('users')
-    .select('id')
+    .select('id, role')
     .eq('auth_id', authData.user.id)
     .eq('is_active', true)
     .maybeSingle();
   if (error || !staff) return { ok: false, status: 403, error: 'forbidden' };
+  if (staff.role === 'partner') return { ok: false, status: 403, error: 'forbidden' };
 
   return { ok: true, admin };
 }

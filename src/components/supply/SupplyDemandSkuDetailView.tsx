@@ -14,7 +14,6 @@ import {
   resolveDemandLineLocation,
 } from '../../lib/purchase/openPoDemand';
 import { cleanDateParam, localDateKey } from '../../lib/purchase/supplyDemandFilters';
-import { matchesPartnerBrand } from '../../lib/purchase/partnerBrandMatch';
 import {
   AgePill,
   AliasChip,
@@ -30,22 +29,15 @@ import {
   linePoValue,
   pendingSourceLabel,
   demandLocationLabel,
-  type SupplyDemandViewMode,
 } from './supplyDemandShared';
 import { LocationStockChips } from './LocationStockChips';
 import { useSupplyDemandLocationStock } from '../../hooks/useSupplyDemandLocationStock';
 
 export type SupplyDemandSkuDetailViewProps = {
-  mode: SupplyDemandViewMode;
-  brandKeys?: string[];
   backPath: string;
 };
 
-export function SupplyDemandSkuDetailView({
-  mode,
-  brandKeys,
-  backPath,
-}: SupplyDemandSkuDetailViewProps) {
+export function SupplyDemandSkuDetailView({ backPath }: SupplyDemandSkuDetailViewProps) {
   const navigate = useNavigate();
   const { itemId: itemIdParam } = useParams();
   const [searchParams] = useSearchParams();
@@ -58,14 +50,13 @@ export function SupplyDemandSkuDetailView({
   const activeLocationLabel = demandLocationFilterLabel(locationFilter);
   const hasDateRange = Boolean(selectedDateFrom || selectedDateTo);
 
-  const { data: rawLines = [], isLoading, error } = useOpenPoDemandLines({ brandKeys });
+  const { data: rawLines = [], isLoading, error } = useOpenPoDemandLines({});
 
   const skuLines = useMemo(() => {
     return rawLines.filter((row) => {
       const order = normalizeEmbeddedOrder(row.orders);
       if (!order || !OPEN_PO_WORKFLOW_STATUSES.has(order.workflow_status)) return false;
       if (!Number.isInteger(itemId) || row.item_id !== itemId) return false;
-      if (brandKeys?.length && !matchesPartnerBrand(row, brandKeys)) return false;
       if (!matchesDemandLocationFilter(resolveDemandLineLocation(row), locationFilter)) return false;
       if (!selectedDateFrom && !selectedDateTo) return true;
       if (!order.created_at) return false;
@@ -74,7 +65,7 @@ export function SupplyDemandSkuDetailView({
       if (selectedDateTo && orderDate > selectedDateTo) return false;
       return true;
     });
-  }, [rawLines, itemId, brandKeys, locationFilter, selectedDateFrom, selectedDateTo]);
+  }, [rawLines, itemId, locationFilter, selectedDateFrom, selectedDateTo]);
 
   const summary = useMemo(() => {
     const orderIds = new Set<number>();
@@ -147,9 +138,7 @@ export function SupplyDemandSkuDetailView({
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-bold text-[var(--content-primary)]">Pending order lines for SKU</h1>
           <p className="text-sm text-[var(--content-tertiary)]">
-            {mode === 'partner'
-              ? 'Customer and order detail for this item.'
-              : 'Open every contributing line behind this purchase total.'}
+            Open every contributing line behind this purchase total.
           </p>
         </div>
       </div>
@@ -184,21 +173,19 @@ export function SupplyDemandSkuDetailView({
           <span className="font-semibold">{countLabel(summary.orderCount, 'order')}</span>.
         </div>
 
-        <div className={`mt-4 grid gap-3 sm:grid-cols-2 ${mode === 'admin' ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
             label="Qty To Buy"
             value={formatNumber(summary.totalPo)}
-            hint={mode === 'admin' ? 'This should match the summary row' : 'Total pending qty'}
+            hint="This should match the summary row"
           />
           <MetricCard label="Order Lines" value={formatNumber(skuLines.length)} hint="Contributing lines" />
           <MetricCard label="Customers" value={formatNumber(summary.customerCount)} hint="Distinct customers" />
-          {mode === 'admin' && (
-            <MetricCard
-              label="Value"
-              value={formatCurrency(summary.totalValue)}
-              hint="Estimated buy value for these lines"
-            />
-          )}
+          <MetricCard
+            label="Value"
+            value={formatCurrency(summary.totalValue)}
+            hint="Estimated buy value for these lines"
+          />
         </div>
       </section>
 
@@ -227,11 +214,9 @@ export function SupplyDemandSkuDetailView({
                         <p className="font-mono text-xs text-[var(--content-tertiary)]">
                           {order?.order_number ?? 'Order unavailable'}
                         </p>
-                        {mode === 'admin' && (
-                          <span className="rounded-full bg-[var(--bg-primary)] px-2 py-0.5 text-xs text-[var(--content-secondary)]">
-                            Line #{line.id}
-                          </span>
-                        )}
+                        <span className="rounded-full bg-[var(--bg-primary)] px-2 py-0.5 text-xs text-[var(--content-secondary)]">
+                          Line #{line.id}
+                        </span>
                       </div>
                       <p className="mt-1 text-base font-semibold text-[var(--content-primary)]">
                         {order?.customer_name ?? 'Unknown customer'}
@@ -249,10 +234,8 @@ export function SupplyDemandSkuDetailView({
                     </span>
                     <span>Requested {formatNumber(line.qty_requested)}</span>
                     <span>Shippable {formatNumber(line.qty_shippable)}</span>
-                    {mode === 'admin' && <span>{formatCurrency(poValue)}</span>}
-                    {mode === 'admin' && (
-                      <span className="rounded-md bg-[var(--bg-primary)] px-2 py-0.5">{groupLabel(line)}</span>
-                    )}
+                    <span>{formatCurrency(poValue)}</span>
+                    <span className="rounded-md bg-[var(--bg-primary)] px-2 py-0.5">{groupLabel(line)}</span>
                     {line.loss_source && (
                       <span className="rounded-md bg-[var(--bg-warning-subtle)] px-2 py-0.5 text-[var(--content-warning)]">
                         {pendingSourceLabel(line.loss_source)} loss
@@ -261,7 +244,7 @@ export function SupplyDemandSkuDetailView({
                     <span className="rounded-md bg-[var(--bg-primary)] px-2 py-0.5">
                       {demandLocationLabel(line.stock_location_code ?? order?.stock_location_code)}
                     </span>
-                    {mode === 'admin' && order?.salesperson_name && (
+                    {order?.salesperson_name && (
                       <span className="inline-flex items-center gap-1">
                         <UserIcon size={11} />
                         {order.salesperson_name}

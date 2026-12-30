@@ -72,7 +72,6 @@ const PurchaseInvoiceReviewPage = lazy(() => import('./pages/purchase/PurchaseIn
 const PurchaseInvoiceNewPage = lazy(() => import('./pages/purchase/PurchaseInvoiceNewPage'));
 const PartnerLayout = lazy(() => import('./pages/partner/PartnerLayout'));
 const PartnerSupplyPage = lazy(() => import('./pages/partner/PartnerSupplyPage'));
-const PartnerSupplySkuDetailPage = lazy(() => import('./pages/partner/PartnerSupplySkuDetailPage'));
 
 const ROLE_HOME: Record<string, string> = {
   sales: '/sales',
@@ -101,6 +100,7 @@ function RequireRole({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, role, actualRole, authReady } = useAuth();
   if (!authReady) return <AuthBootScreen />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (role === 'partner') return <Navigate to="/partner/supply" replace />;
   if (!role && actualRole !== 'admin') return <Navigate to="/select-role" replace />;
   return <>{children}</>;
 }
@@ -491,15 +491,15 @@ export default function App(): React.JSX.Element | null {
         <Route
           path="/partner"
           element={
-            <RequireRole>
+            <RequireAuth>
               <RequirePartnerRole>
                 <PartnerLayout />
               </RequirePartnerRole>
-            </RequireRole>
+            </RequireAuth>
           }
         >
+          <Route index element={<Navigate to="supply" replace />} />
           <Route path="supply" element={<PartnerSupplyPage />} />
-          <Route path="supply/sku/:itemId" element={<PartnerSupplySkuDetailPage />} />
         </Route>
 
         {/* Catch-all */}

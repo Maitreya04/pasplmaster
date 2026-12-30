@@ -16,6 +16,7 @@ const ROLE_HOME: Record<string, string> = {
   billing: '/billing/queue',
   picking: '/picking',
   admin: '/admin',
+  partner: '/partner/supply',
 };
 
 type Step = 'name' | 'phone' | 'pin';

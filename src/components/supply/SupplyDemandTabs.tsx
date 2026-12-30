@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { UserIcon, WarningCircle } from '@phosphor-icons/react';
+import { UserIcon } from '@phosphor-icons/react';
 import { useAuth } from '../../context/AuthContext';
 import { markPendingIssueReviewed } from '../../lib/billing/ensurePendingItem';
 import {
@@ -34,6 +34,7 @@ import {
   type SupplyDemandViewMode,
 } from './supplyDemandShared';
 import { LocationStockChips } from './LocationStockChips';
+import { PendingOrderCard } from './PendingOrderCard';
 
 export function BrandTab({
   rows,
@@ -552,53 +553,22 @@ export function PendingTab({
 
       <ul className="space-y-3">
         {items.map((item) => (
-          <li
-            key={item.id}
-            className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-4 py-4"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-base font-semibold text-[var(--content-primary)]">{item.customer_name}</p>
-                  <span className="rounded-full bg-[var(--bg-warning-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--content-warning)]">
-                    {pendingSourceLabel(item.source)}
-                  </span>
-                </div>
-                <p className="mt-1 font-mono text-xs text-[var(--content-tertiary)]">{item.order_number}</p>
-              </div>
-              <AgePill createdAt={item.created_at} />
-            </div>
-
-            <p className="mt-1 text-sm text-[var(--content-secondary)]">{item.item_name}</p>
-            <div className="mt-3 flex flex-wrap gap-2 text-sm text-[var(--content-secondary)]">
-              <span>
-                Pending <span className="font-mono font-bold text-[var(--content-warning)]">{formatNumber(item.qty_pending)}</span>
-              </span>
-              <span className="rounded-md bg-[var(--bg-primary)] px-2 py-0.5">
-                {demandLocationLabel(item.stock_location_code)}
-              </span>
-            </div>
-
-            <div className="mt-3 flex flex-wrap gap-2 text-sm text-[var(--content-secondary)]">
-              <span>
-                Qty <span className="font-mono font-bold text-[var(--content-primary)]">{formatNumber(item.qty_pending)}</span>
-              </span>
-              {item.note && (
-                <span className="inline-flex items-center gap-1 text-[var(--content-warning)]">
-                  <WarningCircle size={14} weight="fill" />
-                  {item.note}
-                </span>
+          <li key={item.id}>
+            <PendingOrderCard
+              item={item}
+              locationLabel={item.stock_location_code}
+              note={item.note}
+              showQtyLine
+            >
+              {locationStock && typeof item.item_id === 'number' && (
+                <LocationStockChips
+                  stock={locationStock.stockForItemId(item.item_id)}
+                  busyCode={locationStock.busyCodeForItemId(item.item_id)}
+                  loading={locationStock.stockLoadingForItemId(item.item_id)}
+                  className="mt-3"
+                />
               )}
-            </div>
-
-            {locationStock && typeof item.item_id === 'number' && (
-              <LocationStockChips
-                stock={locationStock.stockForItemId(item.item_id)}
-                busyCode={locationStock.busyCodeForItemId(item.item_id)}
-                loading={locationStock.stockLoadingForItemId(item.item_id)}
-                className="mt-3"
-              />
-            )}
+            </PendingOrderCard>
           </li>
         ))}
       </ul>

@@ -18,7 +18,13 @@ const ROLE_HOME: Record<string, string> = {
   billing: '/billing/queue',
   picking: '/picking',
   admin: '/admin',
+  partner: '/partner/supply',
 };
+
+function roleActivationLabel(user: PendingUser): string {
+  if (user.role === 'partner') return 'Company rep';
+  return `${user.role} · ${branchDisplayName(user.stock_location_code)}`;
+}
 
 type Step = 'name' | 'phone' | 'pin';
 
@@ -237,7 +243,7 @@ export default function GetStartedPage(): React.JSX.Element | null {
                     >
                       <p className="font-medium text-[var(--content-primary)]">{user.full_name}</p>
                       <p className="text-xs text-[var(--content-secondary)] mt-0.5 capitalize">
-                        {user.role} · {branchDisplayName(user.stock_location_code)}
+                        {roleActivationLabel(user)}
                       </p>
                     </button>
                   </li>
@@ -251,8 +257,9 @@ export default function GetStartedPage(): React.JSX.Element | null {
                   Welcome, {selectedUser.full_name}!
                 </p>
                 <p className="text-sm text-[var(--content-secondary)] mt-1 capitalize">
-                  Role: {selectedUser.role} · Branch:{' '}
-                  {branchDisplayName(selectedUser.stock_location_code)}
+                  {selectedUser.role === 'partner'
+                    ? 'Role: Company rep'
+                    : `Role: ${selectedUser.role} · Branch: ${branchDisplayName(selectedUser.stock_location_code)}`}
                 </p>
               </div>
             )}

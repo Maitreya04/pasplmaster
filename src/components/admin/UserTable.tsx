@@ -16,6 +16,7 @@ interface UserTableProps {
   rows: UserActivationRow[];
   pendingActionUserId: number | null;
   onAction: (action: UserRowAction, row: UserActivationRow) => void;
+  partnerCompanyByUserId?: Map<number, string>;
 }
 
 function statusLabel(row: UserActivationRow): { text: string; className: string } {
@@ -39,15 +40,17 @@ function actionItems(row: UserActivationRow): Array<{ action: UserRowAction; lab
     return [{ action: 'reactivate', label: 'Reactivate user' }];
   }
 
-  const items: Array<{ action: UserRowAction; label: string; danger?: boolean }> = [
-    { action: 'edit', label: 'Edit details' },
-  ];
+  const items: Array<{ action: UserRowAction; label: string; danger?: boolean }> = [];
+
+  if (row.role !== 'partner') {
+    items.push({ action: 'edit', label: 'Edit details' });
+  }
 
   if (row.role === 'sales') {
     items.push({ action: 'manage_targets', label: 'Manage targets' });
   }
 
-  if (status === 'activated') {
+  if (status === 'activated' && row.role !== 'partner') {
     items.push({ action: 'login_as', label: 'Login as user' });
     items.push({ action: 'revoke_access', label: 'Revoke access', danger: true });
   }
@@ -76,6 +79,7 @@ export function UserTable({
   rows,
   pendingActionUserId,
   onAction,
+  partnerCompanyByUserId,
 }: UserTableProps): React.JSX.Element {
   const [openMenuUserId, setOpenMenuUserId] = useState<number | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -129,8 +133,14 @@ export function UserTable({
                 className={`border-t border-[var(--border-subtle)] ${!row.is_active ? 'opacity-70' : ''}`}
               >
                 <td className="px-3 py-2 font-medium text-[var(--content-primary)]">{row.full_name}</td>
-                <td className="px-3 py-2 capitalize">{row.role}</td>
-                <td className="px-3 py-2">{branchDisplayName(row.stock_location_code)}</td>
+                <td className="px-3 py-2 capitalize">
+                  {row.role === 'partner' ? 'Company rep' : row.role}
+                </td>
+                <td className="px-3 py-2">
+                  {row.role === 'partner'
+                    ? (partnerCompanyByUserId?.get(row.id) ?? '—')
+                    : branchDisplayName(row.stock_location_code)}
+                </td>
                 <td className="px-3 py-2">
                   <span className={status.className}>{status.text}</span>
                 </td>
