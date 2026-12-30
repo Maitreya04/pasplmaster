@@ -1,6 +1,6 @@
 # Company rep stock home: implementation plan
 
-Status: plan only. No feature code, migration file or production change is in this commit. The implementation goes on this same branch.
+Status: implemented on branch `cursor/company-rep-stock-home-060e` (Dec 30, 2026). Migration SQL is in-repo but not applied to production.
 
 Source: `company_rep_stock_home_PRD.txt` ("the PRD"). Live figures below are read-only checks from Dec 30, 2026.
 
