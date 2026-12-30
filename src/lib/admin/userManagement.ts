@@ -27,6 +27,8 @@ export function adminUserManagementErrorMessage(error: string | undefined): stri
       return 'Choose a valid role.';
     case 'invalid_branch':
       return 'Choose a valid branch.';
+    case 'invalid_partner_company':
+      return 'Choose a company.';
     case 'user_not_found':
       return 'User not found.';
     case 'cannot_edit_admin':

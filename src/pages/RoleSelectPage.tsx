@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { ShoppingCart, ClipboardText, Package, Factory } from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
 import { BottomSheet } from '../components/shared';
@@ -44,7 +44,7 @@ const ROLES = [
     key: 'partner' as const,
     icon: Factory,
     label: 'Company Rep',
-    desc: 'View pending demand for your brand',
+    desc: 'See live stock for a brand',
     bgClass: 'bg-teal-50',
     iconBgClass: 'bg-teal-100',
     iconColorClass: 'text-teal-700',
@@ -54,7 +54,11 @@ const ROLES = [
 export default function RoleSelectPage(): React.JSX.Element | null {
   const [sheetMode, setSheetMode] = useState<SheetMode>(null);
   const navigate = useNavigate();
-  const { selectRole, canSwitchRoles, adminUnlocked } = useAuth();
+  const { selectRole, canSwitchRoles, adminUnlocked, role } = useAuth();
+
+  if (role === 'partner' && !canSwitchRoles) {
+    return <Navigate to="/partner/supply" replace />;
+  }
 
   // Fetch user names from DB, fall back to hardcoded constants
   const { data: salesUsers } = useTeamUsers('sales');

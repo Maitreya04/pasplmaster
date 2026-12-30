@@ -81,6 +81,46 @@ export function useUserActivationStatus() {
   });
 }
 
+export interface CreatePartnerUserInput {
+  fullName: string;
+  partnerCompanyId: number;
+}
+
+export function usePartnerCompanyUsers() {
+  return useQuery({
+    queryKey: ['partner-company-users'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('partner_company_users')
+        .select('user_id, partner_company_id');
+      if (error) throw error;
+      return (data ?? []) as Array<{ user_id: number; partner_company_id: number }>;
+    },
+    staleTime: 30_000,
+  });
+}
+
+export function useCreatePartnerUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: CreatePartnerUserInput) => {
+      const { data, error } = await supabase.rpc('admin_create_partner_user', {
+        p_full_name: input.fullName.trim(),
+        p_partner_company_id: input.partnerCompanyId,
+      });
+      if (error) throw error;
+      if (!data?.success) {
+        throw new Error(adminUserManagementErrorMessage(data?.error));
+      }
+      return data as RpcResult;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['user-activation-status'] });
+      void queryClient.invalidateQueries({ queryKey: ['partner-company-users'] });
+    },
+  });
+}
+
 export function useCreateUser(actorUserId: number | null) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -5,14 +5,23 @@ import {
   MANAGEABLE_ROLES,
   adminUserManagementErrorMessage,
 } from '../../lib/admin/userManagement';
-import type { CreateUserInput } from '../../hooks/useUserActivationStatus';
+import type { CreatePartnerUserInput, CreateUserInput } from '../../hooks/useUserActivationStatus';
+import { usePartnerCompanies } from '../../hooks/usePartnerCompanies';
 import type { StockLocationCode, UserRole } from '../../types';
+
+const ADD_USER_ROLES: Array<{ value: Exclude<UserRole, 'admin'> | 'partner'; label: string }> = [
+  ...MANAGEABLE_ROLES,
+  { value: 'partner', label: 'Company rep' },
+];
+
+type AddUserRole = (typeof ADD_USER_ROLES)[number]['value'];
 
 interface AddUserModalProps {
   existingNames: string[];
   isSubmitting: boolean;
   onClose: () => void;
   onSubmit: (input: CreateUserInput) => Promise<void>;
+  onCreateRep: (input: CreatePartnerUserInput) => Promise<void>;
 }
 
 export function AddUserModal({
@@ -20,10 +29,13 @@ export function AddUserModal({
   isSubmitting,
   onClose,
   onSubmit,
+  onCreateRep,
 }: AddUserModalProps): React.JSX.Element {
+  const { data: companies = [] } = usePartnerCompanies();
   const [fullName, setFullName] = useState('');
-  const [role, setRole] = useState<Exclude<UserRole, 'admin'>>('sales');
+  const [role, setRole] = useState<AddUserRole>('sales');
   const [branch, setBranch] = useState<StockLocationCode>('main_store');
+  const [partnerCompanyId, setPartnerCompanyId] = useState<number | ''>('');
   const [stationLabel, setStationLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -46,14 +58,26 @@ export function AddUserModal({
       return;
     }
 
+    if (role === 'partner' && partnerCompanyId === '') {
+      setError('Choose a company.');
+      return;
+    }
+
     setError(null);
     try {
-      await onSubmit({
-        fullName: trimmedName,
-        role,
-        branch,
-        stationLabel: role === 'billing' ? stationLabel.trim() : undefined,
-      });
+      if (role === 'partner') {
+        await onCreateRep({
+          fullName: trimmedName,
+          partnerCompanyId: Number(partnerCompanyId),
+        });
+      } else {
+        await onSubmit({
+          fullName: trimmedName,
+          role,
+          branch,
+          stationLabel: role === 'billing' ? stationLabel.trim() : undefined,
+        });
+      }
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : adminUserManagementErrorMessage(undefined));
@@ -99,37 +123,15 @@ export function AddUserModal({
             />
           </label>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="block">
-              <span className="text-sm font-medium text-[var(--content-primary)]">Role</span>
-              <select
-                value={role}
-                onChange={(event) => setRole(event.target.value as Exclude<UserRole, 'admin'>)}
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-sm"
-              >
-                {MANAGEABLE_ROLES.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block">
-              <span className="text-sm font-medium text-[var(--content-primary)]">Branch</span>
-              <select
-                value={branch}
-                onChange={(event) => setBranch(event.target.value as StockLocationCode)}
-                className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-sm"
-              >
-                {BRANCH_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <RoleFields
+            role={role}
+            setRole={setRole}
+            branch={branch}
+            setBranch={setBranch}
+            partnerCompanyId={partnerCompanyId}
+            setPartnerCompanyId={setPartnerCompanyId}
+            companies={companies}
+          />
 
           {role === 'billing' && (
             <label className="block">
@@ -166,6 +168,79 @@ export function AddUserModal({
           </div>
         </form>
       </div>
+    </div>
+  );
+}
+
+function RoleFields({
+  role,
+  setRole,
+  branch,
+  setBranch,
+  partnerCompanyId,
+  setPartnerCompanyId,
+  companies,
+}: {
+  role: AddUserRole;
+  setRole: (role: AddUserRole) => void;
+  branch: StockLocationCode;
+  setBranch: (branch: StockLocationCode) => void;
+  partnerCompanyId: number | '';
+  setPartnerCompanyId: (value: number | '') => void;
+  companies: Array<{ id: number; display_name: string }>;
+}): React.JSX.Element {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label className="block">
+        <span className="text-sm font-medium text-[var(--content-primary)]">Role</span>
+        <select
+          value={role}
+          onChange={(event) => setRole(event.target.value as AddUserRole)}
+          className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-sm"
+        >
+          {ADD_USER_ROLES.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      {role === 'partner' ? (
+        <label className="block">
+          <span className="text-sm font-medium text-[var(--content-primary)]">Company</span>
+          <select
+            value={partnerCompanyId}
+            onChange={(event) =>
+              setPartnerCompanyId(event.target.value === '' ? '' : Number(event.target.value))
+            }
+            className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-sm"
+            required
+          >
+            <option value="">Select company</option>
+            {companies.map((company) => (
+              <option key={company.id} value={company.id}>
+                {company.display_name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <label className="block">
+          <span className="text-sm font-medium text-[var(--content-primary)]">Branch</span>
+          <select
+            value={branch}
+            onChange={(event) => setBranch(event.target.value as StockLocationCode)}
+            className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-sm"
+          >
+            {BRANCH_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </div>
   );
 }
