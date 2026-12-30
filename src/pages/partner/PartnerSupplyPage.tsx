@@ -166,7 +166,9 @@ export default function PartnerSupplyPage(): React.JSX.Element {
       )}
 
       {tab === 'pending' && (
-        <PartnerPendingList companyName={companyName} onOpenPart={openPartById} onRetry={retry} />
+        <div className="pt-3">
+          <PartnerPendingList companyName={companyName} onOpenPart={openPartById} onRetry={retry} />
+        </div>
       )}
 
       <PartnerPartSheet

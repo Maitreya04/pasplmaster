@@ -20,10 +20,7 @@ export default function SupplyDemandSkuDetailPage(): React.JSX.Element {
 
   return (
     <div className="role-admin min-h-screen bg-[var(--bg-primary)]">
-      <SupplyDemandSkuDetailView
-        mode="admin"
-        backPath={`/admin/supply?${backParams.toString()}`}
-      />
+      <SupplyDemandSkuDetailView backPath={`/admin/supply?${backParams.toString()}`} />
     </div>
   );
 }

@@ -67,7 +67,7 @@ export function PartnerPendingList({
   }
 
   return (
-    <ul className="space-y-3 px-4 pb-8">
+    <ul className="space-y-3 px-4 pb-8 pt-1">
       {rows.map((item) => (
         <li key={item.id}>
           <button
