@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { usePartnerChrome } from '../../context/PartnerChromeContext';
 import { PartnerSegmented } from '../../components/partner/PartnerSegmented';
+import { PARTNER_PENDING_WINDOW_DAYS } from '../../lib/partner/pendingWindow';
 import { PartnerStockList } from '../../components/partner/PartnerStockList';
 import { PartnerPendingList } from '../../components/partner/PartnerPendingList';
 import { PartnerPartSheet } from '../../components/partner/PartnerPartSheet';
@@ -21,6 +23,7 @@ function parseBucket(raw: string | null): PartnerBucket {
 }
 
 export default function PartnerSupplyPage(): React.JSX.Element {
+  const { tabsRef } = usePartnerChrome();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -117,7 +120,11 @@ export default function PartnerSupplyPage(): React.JSX.Element {
 
   return (
     <div className="mx-auto max-w-6xl pb-6">
-      <div className="space-y-3 px-4 pt-3">
+      <div
+        ref={tabsRef}
+        className="sticky z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] px-4 pt-3 pb-2 shadow-[0_1px_0_0_var(--border-subtle)]"
+        style={{ top: 'var(--partner-header-h, 5rem)' }}
+      >
         <PartnerSegmented
           options={[
             { id: 'stock', label: 'Stock' },
@@ -131,6 +138,11 @@ export default function PartnerSupplyPage(): React.JSX.Element {
             });
           }}
         />
+        {tab === 'pending' && (
+          <p className="mt-2 text-xs text-[var(--content-tertiary)]">
+            Last {PARTNER_PENDING_WINDOW_DAYS} days
+          </p>
+        )}
       </div>
 
       {tab === 'stock' && (
@@ -166,9 +178,7 @@ export default function PartnerSupplyPage(): React.JSX.Element {
       )}
 
       {tab === 'pending' && (
-        <div className="pt-3">
-          <PartnerPendingList companyName={companyName} onOpenPart={openPartById} onRetry={retry} />
-        </div>
+        <PartnerPendingList companyName={companyName} onOpenPart={openPartById} onRetry={retry} />
       )}
 
       <PartnerPartSheet

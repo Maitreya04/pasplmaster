@@ -24,6 +24,8 @@
     "test:receivables-ledger": "npx vite-node src/lib/receivablesLedger.test.ts",
     "test:offline-picks": "node --experimental-strip-types src/lib/offlinePickResult.test.ts",
     "test:partner-freshness": "node --import tsx src/lib/partner/stockFreshness.test.ts",
+    "test:partner-pending-window": "node --import tsx src/lib/partner/pendingWindow.test.ts",
+    "test:partner-pending-raised": "node --import tsx src/lib/partner/pendingRaised.test.ts",
     "test:pending-order-card": "npx vite-node src/components/supply/PendingOrderCard.markup.test.ts",
     "tokens:generate": "node scripts/generate-palette.mjs"
   },

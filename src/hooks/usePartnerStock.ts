@@ -9,6 +9,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase/client';
 import { shouldRecoverSessionFromError } from '../lib/supabase/authError';
+import { isWithinPartnerPendingWindow, serverEnforcesPendingWindow } from '../lib/partner/pendingWindow';
 
 export type PartnerBucket = 'all' | 'low' | 'out';
 export type PartnerStockStatus = 'in' | 'low' | 'out';
@@ -47,6 +48,7 @@ export interface PartnerSummary {
   buckets: { all: number; low: number; out: number };
   sub_groups: PartnerSubGroupCounts[];
   pending_lines: number;
+  pending_window_days?: number;
 }
 
 export interface PartnerBrandStockPage {
@@ -180,9 +182,20 @@ export function usePartnerPart(itemId: number | null, row?: PartnerStockRow | nu
   });
 }
 
+function filterPendingPage(
+  page: PartnerPendingPage,
+  enforceOnServer: boolean,
+): PartnerPendingPage {
+  if (enforceOnServer) return page;
+  const rows = page.rows.filter((row) => isWithinPartnerPendingWindow(row.created_at));
+  return { ...page, rows };
+}
+
 export function usePartnerPendingOrders(itemId?: number | null) {
   const { userId, companyId } = usePartnerScope();
   const scopedItemId = itemId ?? null;
+  const { data: summary } = usePartnerSummary();
+  const enforceOnServer = serverEnforcesPendingWindow(summary);
 
   return useInfiniteQuery({
     queryKey: [...partnerQueryKeyRoot(userId, companyId), 'pending', scopedItemId],
@@ -195,7 +208,7 @@ export function usePartnerPendingOrders(itemId?: number | null) {
         ...companyRpcArgs(companyId),
       });
       if (error) throw error;
-      return data as PartnerPendingPage;
+      return filterPendingPage(data as PartnerPendingPage, enforceOnServer);
     },
     initialPageParam: null as unknown[] | null,
     getNextPageParam: (last) => last.next_cursor ?? undefined,

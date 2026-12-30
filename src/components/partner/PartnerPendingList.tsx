@@ -3,7 +3,7 @@ import { HourglassHighIcon } from '@phosphor-icons/react';
 import { EmptyState } from '../shared/EmptyState';
 import { Skeleton } from '../shared/Skeleton';
 import { BigButton } from '../shared/BigButton';
-import { PendingOrderCard } from '../supply/PendingOrderCard';
+import { PartnerPendingLineCard } from './PartnerPendingLineCard';
 import { flattenPages, usePartnerPendingOrders, type PartnerPendingRow } from '../../hooks/usePartnerStock';
 
 interface PartnerPendingListProps {
@@ -38,7 +38,7 @@ export function PartnerPendingList({
 
   if (query.isLoading && rows.length === 0) {
     return (
-      <div className="px-4 pb-8">
+      <div className="px-4 pb-8 pt-1">
         <Skeleton variant="list" count={4} />
       </div>
     );
@@ -59,10 +59,13 @@ export function PartnerPendingList({
 
   if (!query.isLoading && rows.length === 0) {
     return (
-      <EmptyState
-        icon={HourglassHighIcon}
-        title={`No customers are waiting for ${companyName} parts right now.`}
-      />
+      <div className="px-4 pt-1">
+        <EmptyState
+          icon={HourglassHighIcon}
+          title="No pending orders in the last 30 days."
+          description={`No customers are waiting for ${companyName} parts in this window.`}
+        />
+      </div>
     );
   }
 
@@ -75,7 +78,7 @@ export function PartnerPendingList({
             onClick={() => onOpenPart(item.item_id)}
             className="w-full text-left"
           >
-            <PendingOrderCard item={item} />
+            <PartnerPendingLineCard item={item} />
           </button>
         </li>
       ))}

@@ -22,7 +22,7 @@ export function PartnerStockRow({ row, onOpen, onOpenPending }: PartnerStockRowP
         className="absolute inset-0 rounded-none text-left active:bg-[var(--bg-tertiary)]"
         aria-label={`${title}, ${statusWord}, Indore ${formatStockQty(row.indore_qty)}, Jabalpur ${formatStockQty(row.jabalpur_qty)}`}
       />
-      <div className="relative z-10 pointer-events-none">
+      <div className="relative pointer-events-none">
         <div className="flex items-start justify-between gap-2">
           <p className="min-w-0 flex-1 truncate font-mono text-sm font-semibold text-[var(--content-primary)]">
             {title}
