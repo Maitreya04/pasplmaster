@@ -11,6 +11,8 @@ import {
   usePartnerSummary,
   usePartnerVersionSync,
 } from '../../hooks/usePartnerStock';
+import { isPartnerSalesRpcMissing, usePartnerSalesSummary } from '../../hooks/usePartnerSalesSummary';
+import { PartnerSalesStrip } from '../../components/partner/PartnerSalesStrip';
 
 export default function PartnerLayout(): React.JSX.Element {
   const navigate = useNavigate();
@@ -19,7 +21,10 @@ export default function PartnerLayout(): React.JSX.Element {
   const { logout, switchRole, canSwitchRoles } = useAuth();
   const { userId, companyId } = usePartnerScope();
   const summaryQuery = usePartnerSummary();
+  const salesQuery = usePartnerSalesSummary();
   usePartnerVersionSync();
+  const salesRpcMissing = salesQuery.isError && isPartnerSalesRpcMissing(salesQuery.error);
+  const showSalesStrip = salesQuery.data != null && !salesRpcMissing;
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -54,7 +59,7 @@ export default function PartnerLayout(): React.JSX.Element {
           className="sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] pt-[max(0.5rem,env(safe-area-inset-top,0px))] shadow-[0_1px_0_0_var(--border-subtle)]"
         >
           <div className="mx-auto max-w-6xl px-4 pb-2 lg:px-6">
-            <div className="flex items-center gap-3">
+            <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 {summaryQuery.isLoading && !companyName ? (
                   <div className="h-6 w-32 max-w-[70%] animate-pulse rounded-lg bg-[var(--bg-tertiary)]" />
@@ -62,6 +67,10 @@ export default function PartnerLayout(): React.JSX.Element {
                   <p className="truncate text-lg font-bold leading-tight text-[var(--content-primary)]">
                     {companyName ?? 'Stock'}
                   </p>
+                )}
+                {showSalesStrip && salesQuery.data && <PartnerSalesStrip data={salesQuery.data} />}
+                {salesQuery.isLoading && !salesRpcMissing && !showSalesStrip && (
+                  <div className="mt-1.5 h-14 animate-pulse rounded-xl bg-[var(--bg-tertiary)]" />
                 )}
               </div>
               <button
