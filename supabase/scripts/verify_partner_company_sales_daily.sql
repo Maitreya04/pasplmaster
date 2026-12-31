@@ -17,6 +17,25 @@ BEGIN
 END
 $chk$;
 
+DO $guard$
+BEGIN
+  ASSERT to_regclass('public.partner_sales_source_lines_by_day') IS NOT NULL,
+    'missing partner_sales_source_lines_by_day';
+  ASSERT EXISTS (
+    SELECT 1 FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname = 'partner_company_sales_volume_guard_decision'
+  ), 'missing partner_company_sales_volume_guard_decision';
+  ASSERT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'partner_company_sales_sync_state'
+      AND column_name = 'consecutive_guard_failures'
+  ), 'missing consecutive_guard_failures on sync_state';
+END
+$guard$;
+
 DO $sign$
 BEGIN
   ASSERT public.partner_sales_line_value_pre_tax(-100) = -100;
