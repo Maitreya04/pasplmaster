@@ -88,7 +88,7 @@ export function usePartnerScope(): { userId: number | null; companyId: number | 
   return { userId, companyId: partnerCompanyId };
 }
 
-function companyRpcArgs(companyId: number | null): Record<string, unknown> {
+export function companyRpcArgs(companyId: number | null): Record<string, unknown> {
   return companyId != null ? { p_company_id: companyId } : {};
 }
 

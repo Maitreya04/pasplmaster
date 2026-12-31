@@ -26,6 +26,9 @@
     "test:partner-freshness": "node --import tsx src/lib/partner/stockFreshness.test.ts",
     "test:partner-pending-window": "node --import tsx src/lib/partner/pendingWindow.test.ts",
     "test:partner-pending-raised": "node --import tsx src/lib/partner/pendingRaised.test.ts",
+    "test:partner-sales-format": "node --import tsx src/lib/partner/partnerSalesFormat.test.ts",
+    "test:partner-sales-line-value": "node --import tsx src/lib/partner/partnerSalesLineValue.test.ts",
+    "test:partner-sales-guard": "bash scripts/run_partner_sales_guard_test.sh",
     "test:pending-order-card": "npx vite-node src/components/supply/PendingOrderCard.markup.test.ts",
     "tokens:generate": "node scripts/generate-palette.mjs"
   },
